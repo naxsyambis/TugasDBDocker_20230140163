@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>User Management System</title>
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+	<style>
+		:root {
+			--primary: #4f46e5;
+			--primary-hover: #4338ca;
+			--danger: #ef4444;
+			--bg: #f9fafb;
+			--card: #ffffff;
+			--text: #111827;
+		}
+
+		body {
+		   font-family: 'Inter', sans-serif;
+		   background-color: var(--bg);
+		   color: var(--text);
+		   margin: 0;
+		   padding: 40px 20px;
+		   display: flex;
+		   justify-content: center;
+		}
+
+		.container {
+			width: 100%;
+			max-width: 800px;
+		}
+
+		.card {
+			background: var(--card);
+			padding: 24px;
+			border-radius: 12px;
+			box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+			margin-bottom: 24px;
+		}
+
+		h2 { margin-top: 0; font-size: 1.25rem; }
+
+		input {
+		   width: 100%;
+		   padding: 10px 12px;
+		   margin: 8px 0;
+		   border: 1px solid #d1d5db;
+		   border-radius: 6px;
+		   box-sizing: border-box; /* Important for padding */
+		}
+
+		.button-group { display: flex; gap: 10px; margin-top: 10px; }
+
+		button {
+		   padding: 10px 16px;
+		   border: none;
+		   border-radius: 6px;
+		   cursor: pointer;
+		   font-weight: 500;
+		   transition: background 0.2s;
+		}
+
+		button[type="submit"] { background: var(--primary); color: white; }
+		button[type="submit"]:hover { background: var(--primary-hover); }
+
+		.btn-secondary { background: #e5e7eb; color: #374151; }
+
+		table {
+		   width: 100%;
+		   border-collapse: separate;
+		   border-spacing: 0;
+		   background: white;
+		   border-radius: 8px;
+		   overflow: hidden;
+		   border: 1px solid #e5e7eb;
+		}
+
+		th { background-color: #f3f4f6; text-align: left; padding: 12px 16px; font-weight: 600; }
+		td { padding: 12px 16px; border-top: 1px solid #e5e7eb; }
+
+		.action-btns { display: flex; gap: 8px; }
+		.edit-btn { background: #fef3c7; color: #92400e; padding: 6px 12px; }
+		.delete-btn { background: #fee2e2; color: #991b1b; padding: 6px 12px; }
+
+		#message { padding: 10px; border-radius: 6px; margin-bottom: 15px; display: none; }
+		.success { display: block !important; background: #d1fae5; color: #065f46; }
+		.error { display: block !important; background: #fee2e2; color: #991b1b; }
+	</style>
+</head>
+<body>
+
+<div class="container">
+	<div class="card">
+		<h2>Tambah / Edit User</h2>
+		<div id="message"></div>
+		<form id="userForm">
+			<input type="hidden" id="userId">
+			<input type="text" id="name" placeholder="Nama Lengkap" required>
+			<input type="text" id="nim" placeholder="NIM" required>
+			<div class="button-group">
+				<button type="submit" id="submitBtn">Simpan User</button>
+				<button type="button" class="btn-secondary" onclick="resetForm()">Reset</button>
+			</div>
+		</form>
+	</div>
+
+	<div class="card">
+		<h2>List User</h2>
+		<table>
+			<thead>
+			<tr>
+				<th>Nama</th>
+				<th>NIM</th>
+				<th>Aksi</th>
+			</tr>
+			</thead>
+			<tbody id="userTable"></tbody>
+		</table>
+	</div>
+</div>
+
+<script>
+	const BASE_URL = "/api/users";
+
+	function loadUsers() {
+	   $.ajax({
+		  url: BASE_URL,
+		  type: "GET",
+		  success: function (users) {
+			 $("#userTable").empty();
+			 users.forEach(function (user) {
+				$("#userTable").append(`
+				   <tr>
+					  <td>${user.name}</td>
+					  <td>${user.nim}</td>
+					  <td class="action-btns">
+						 <button class="edit-btn" onclick="editUser('${user.id}', '${user.name}', '${user.nim}')">Edit</button>
+						 <button class="delete-btn" onclick="deleteUser('${user.id}')">Delete</button>
+					  </td>
+				   </tr>
+				`);
+			 });
+		  }
+	   });
+	}
+
+	$("#userForm").submit(function (e) {
+	   e.preventDefault();
+	   const id = $("#userId").val();
+	   const userData = { name: $("#name").val(), nim: $("#nim").val() };
+
+	   const type = id ? "PUT" : "POST";
+	   const url = id ? `${BASE_URL}/${id}` : BASE_URL;
+
+	   $.ajax({
+		  url: url,
+		  type: type,
+		  contentType: "application/json",
+		  data: JSON.stringify(userData),
+		  success: function () {
+			 $("#message").text(id ? "User berhasil diupdate" : "User berhasil ditambahkan").attr("class", "success");
+			 resetForm();
+			 loadUsers();
+		  },
+		  error: function () {
+			 $("#message").text("Terjadi kesalahan").attr("class", "error");
+		  }
+	   });
+	});
+
+	function editUser(id, name, nim) {
+	   $("#userId").val(id);
+	   $("#name").val(name);
+	   $("#nim").val(nim);
+	   $("#submitBtn").text("Update User");
+	   $("#message").text("Mode edit aktif").attr("class", "success");
+	}
+
+	function resetForm() {
+	   $("#userId").val("");
+	   $("#name").val("");
+	   $("#nim").val("");
+	   $("#submitBtn").text("Simpan User");
+	   $("#message").hide();
+	}
+
+	function deleteUser(id) {
+	   if (!confirm("Yakin ingin hapus user?")) return;
+	   $.ajax({
+		  url: `${BASE_URL}/${id}`,
+		  type: "DELETE",
+		  success: () => {
+			  $("#message").text("User berhasil dihapus").attr("class", "success");
+			  loadUsers();
+		  }
+	   });
+	}
+
+	$(document).ready(loadUsers);
+</script>
+
+</body>
+</html>
